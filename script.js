@@ -15,7 +15,8 @@
     dessert: '<path d="M6 10h12l-1 8a3 3 0 0 1-3 2.6H10a3 3 0 0 1-3-2.6Z"/><path d="M12 10V6a2 2 0 0 1 2-2"/>',
     leaf: '<path d="M20 4c0 9-5 14-12 14a6 6 0 0 1-4-1c1-8 6-12 12-13Z"/><path d="M4 20c2-5 5-8 9-10"/>',
     plate: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',
-    gift: '<path d="M4 11h16v9H4Z"/><path d="M3 7h18v4H3ZM12 7v13"/><path d="M12 7S9.5 3 8 4.5 9.5 7 12 7Zm0 0s2.5-4 4-2.5S14.5 7 12 7Z"/>'
+    gift: '<path d="M4 11h16v9H4Z"/><path d="M3 7h18v4H3ZM12 7v13"/><path d="M12 7S9.5 3 8 4.5 9.5 7 12 7Zm0 0s2.5-4 4-2.5S14.5 7 12 7Z"/>',
+    fries: '<path d="M7.5 10h9l-1.4 10.2a1 1 0 0 1-1 .8H9.9a1 1 0 0 1-1-.8Z"/><path d="M9.5 10V5.2M12 10V3.6M14.5 10V5.6"/>'
   };
 
   function catGlyph(catId) {
@@ -37,7 +38,7 @@
     if (/سلطة|طحينة|بابا غنوج|مخلل|باذنجان|مسقعة|جبنة|مفترية|راهب|بنجر|بطاطس شرقي|ترنشات/.test(name)) return "leaf";
     if (/صنارة|صينية|وجبة|بوكس|عزومة/.test(name)) return "gift";
     if (/ارز|رز|مكرونة|كفتة|فاهيتا/.test(name)) return "plate";
-    if (/بطاطس|بساريا/.test(name)) return "bowl";
+    if (/بطاطس/.test(name)) return "fries";
     return catGlyph(catId);
   }
 
@@ -45,6 +46,8 @@
 
   function dishImage(name, catId) {
     if (catId === "cat-fish" || catId === "cat-hot" || catId === "cat-cold" || catId === "cat-sweet") return null;
+    if (/بطاطس/.test(name)) return "assets/fries.webp";
+    if (/بساريا/.test(name)) return "assets/bisaria.webp";
     if (name.indexOf("جمبري") > -1 || name.indexOf("كابوريا") > -1) return "assets/shrimp.webp";
     if (name.indexOf("سبيط") > -1 || name.indexOf("كاليماري") > -1) return "assets/calamari.webp";
     if (name.indexOf("شوربة") > -1 || name.indexOf("بيسك") > -1) return "assets/soup.webp";
