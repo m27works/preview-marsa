@@ -10,7 +10,9 @@
 <link rel="icon" href="assets/logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap"></noscript>
 <link rel="preload" as="image" href="assets/hero.webp">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -54,7 +56,7 @@
 <header class="site-head" id="siteHead">
   <div class="wrap head-inner">
     <a class="brand" href="#top" aria-label="المرسى للمأكولات البحرية">
-      <img class="brand-logo" src="assets/logo.webp" alt="لوجو المرسى للمأكولات البحرية" width="56" height="39">
+      <img class="brand-logo" src="assets/logo.webp" alt="لوجو المرسى للمأكولات البحرية" width="44" height="44">
       <span class="brand-txt">
         <span class="brand-name">المرسى</span>
         <span class="brand-sub">AL MARSA SEAFOOD</span>
@@ -83,6 +85,7 @@
       <img src="assets/hero.webp" alt="سفرة مأكولات بحرية" fetchpriority="high" width="1600" height="901">
     </div>
     <canvas id="seaCanvas" class="sea-canvas" aria-hidden="true"></canvas>
+    <div class="caustics" aria-hidden="true"><i></i><i></i></div>
     <div class="sea-overlay" aria-hidden="true"></div>
 
     <div class="wrap hero-inner">
@@ -175,7 +178,7 @@
       <div class="about-media" data-reveal>
         <img src="assets/interior.webp" alt="صالة المطعم من الداخل" loading="lazy" width="1200" height="800">
         <div class="about-badge">
-          <img src="assets/logo.webp" alt="لوجو المرسى" width="46" height="32" loading="lazy">
+          <img src="assets/logo.webp" alt="لوجو المرسى" width="42" height="42" loading="lazy">
           <div><strong>المرسى</strong><span>من البحر للسفرة</span></div>
         </div>
       </div>
@@ -245,7 +248,7 @@
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-brand">
-        <img src="assets/logo.webp" alt="لوجو المرسى" width="60" height="42" loading="lazy">
+        <img src="assets/logo.webp" alt="لوجو المرسى" width="46" height="46" loading="lazy">
         <div><b>المرسى للمأكولات البحرية</b><span>AL MARSA SEAFOOD</span></div>
       </div>
       <div class="foot-links">
