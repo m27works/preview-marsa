@@ -337,12 +337,15 @@
 
   function priceBadge(it) {
     var today = it && it.t !== null && it.t !== undefined ? it.t : null;
+    var base = it && it.p !== undefined ? it.p : null;
+    // صنف ليه سعر أساسي: السعر الظاهر (سعر اليوم لو مكتوب) بيتكتب كسعر عادي من غير بادج
+    if (base !== null) {
+      return '<span class="dish-price">' + nf.format(today !== null ? today : base) + " ج.م</span>";
+    }
     if (today !== null) {
       return '<span class="dish-price today">سعر اليوم: <b>' + nf.format(today) + " ج.م</b></span>";
     }
-    var base = it && it.p !== undefined ? it.p : null;
-    if (base === null) return '<span class="dish-price ask">اسأل عن سعر النهاردة</span>';
-    return '<span class="dish-price">' + nf.format(base) + " ج.م</span>";
+    return '<span class="dish-price ask">اسأل عن سعر النهاردة</span>';
   }
 
   function tileHTML(it, catId, ci, ii, delay) {
@@ -561,11 +564,11 @@
     document.getElementById("sheetDesc").textContent = it.d || "";
     var todayPrice = it.t !== null && it.t !== undefined ? it.t : null;
     var basePrice = it.p === undefined ? null : it.p;
-    document.getElementById("sheetPrice").innerHTML = todayPrice !== null
-      ? 'سعر اليوم: <b>' + nf.format(todayPrice) + '</b><span class="cur"> ج.م</span>'
-      : (basePrice === null
-        ? 'اسأل عن سعر النهاردة <span class="cur">— بيتأكد على التليفون</span>'
-        : nf.format(basePrice) + '<span class="cur"> ج.م</span>');
+    document.getElementById("sheetPrice").innerHTML = basePrice !== null
+      ? nf.format(todayPrice !== null ? todayPrice : basePrice) + '<span class="cur"> ج.م</span>'
+      : (todayPrice !== null
+        ? 'سعر اليوم: <b>' + nf.format(todayPrice) + '</b><span class="cur"> ج.م</span>'
+        : 'اسأل عن سعر النهاردة <span class="cur">— بيتأكد على التليفون</span>');
 
 
     var img = dishImage(it.n, cat.id);
