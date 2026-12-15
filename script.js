@@ -107,6 +107,37 @@
   var DAILY_NOTE = "الأسعار دي بتتغير كل يوم — السعر اللي ظاهر هو سعر النهاردة، ويتأكد على التليفون قبل الطلب";
   var LOCAL_MENU = JSON.parse(JSON.stringify(MENU));
   var SHEET_CACHE_KEY = "marsa_sheet_cache_v1";
+  var MENU_UPDATED = null;   // تاريخ آخر تحديث للأسعار من عمود «آخر تحديث» في الشيت
+  var AR_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+  function parseSheetDate(v) {
+    var s = String(v === null || v === undefined ? "" : v).trim();
+    if (!s) return null;
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    if (/^\d{5}(\.\d+)?$/.test(s)) {
+      var d = new Date(Date.UTC(1899, 11, 30));
+      d.setUTCDate(d.getUTCDate() + Math.floor(parseFloat(s)));
+      return d;
+    }
+    var t = new Date(s);
+    return isNaN(t.getTime()) ? null : t;
+  }
+
+  function updatedText() {
+    if (!MENU_UPDATED) return "";
+    return "آخر تحديث للأسعار: " + MENU_UPDATED.getDate() + " " + AR_MONTHS[MENU_UPDATED.getMonth()] + " " + MENU_UPDATED.getFullYear();
+  }
+
+  function paintUpdated() {
+    var txt = updatedText();
+    var f = document.getElementById("footUpdated");
+    if (f) { f.textContent = txt; f.hidden = !txt; }
+    var u = document.getElementById("menuUpdated");
+    if (u) { u.textContent = txt; u.hidden = !txt; }
+  }
 
   function effectivePrice(it) {
     if (!it) return null;
@@ -158,6 +189,15 @@
       c.items.forEach(function (it) { m[it.n] = it; });
       localByCat[c.name] = { cat: c, items: m };
     });
+
+    var iUpd = head.indexOf("آخر تحديث");
+    if (iUpd < 0) iUpd = 5;
+    var newest = null;
+    for (var u = 1; u < rows.length; u++) {
+      var dv = parseSheetDate(rows[u][iUpd]);
+      if (dv && (!newest || dv > newest)) newest = dv;
+    }
+    MENU_UPDATED = newest;
 
     var cats = [], byName = {}, seq = 0, r, i;
     for (r = 1; r < rows.length; r++) {
@@ -272,6 +312,7 @@
     renderBasket();
     renderFullMenu();
     paintCart();
+    paintUpdated();
   }
 
   function isDaily(p) { return p === null || p === undefined; }
@@ -460,6 +501,7 @@
         '<div class="cat-head"><h3>' + cat.name + "</h3>" +
         '<span class="count">' + nf.format(cat.items.length) + ' صنف</span><span class="rule"></span></div>' +
         (cat.note ? '<p class="cat-note">' + cat.note + "</p>" : "") +
+        (cat.id === "cat-fish" && updatedText() ? '<p class="cat-updated">' + updatedText() + "</p>" : "") +
         '<div class="dishes dishes--grid">' + tiles + "</div></section>";
     }).join("");
 
@@ -503,7 +545,7 @@
     if (noteEl) {
       var showNote = cat.id === "cat-fish" || (it.t !== null && it.t !== undefined);
       noteEl.hidden = !showNote;
-      noteEl.textContent = DAILY_NOTE;
+      noteEl.textContent = DAILY_NOTE + (updatedText() ? " · " + updatedText() : "");
     }
 
     var img = dishImage(it.n, cat.id);
@@ -674,6 +716,7 @@
     wireReveal();
     wireChrome();
     makeBubbles();
+    paintUpdated();
     loadSheet(false);
     if (document.readyState === "complete") loadSea();
     else window.addEventListener("load", loadSea, { once: true });
