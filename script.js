@@ -1,12 +1,21 @@
 /* ============================================================
-   المرسى — واجهة الصفحة: السلة، المنيو الكامل، شيت الطبق
+   المرسى — واجهة الصفحة: السلة، المنيو المرئي، سلة الطلب
    ============================================================ */
 (function () {
   "use strict";
-  var nf = new Intl.NumberFormat("en-US");
-  var PHONE = "tel:+201200402120";
 
-  /* ---------- أيقونات صغيرة للأطباق اللي ملهاش صورة ---------- */
+  /* ---------- الإعدادات: الرقم في مكان واحد ---------- */
+  var CONFIG = {
+    DEMO_MODE: true,             // true = الطلب مبيتبعتش لأي حد | false = يفتح واتساب المطعم
+    phone: "01200402120",        // رقم جوجل مابس (للاتصال)
+    phoneDisplay: "0120 040 2120",
+    waNumber: "201200402120"     // نفس الرقم بصيغة واتساب الدولية
+  };
+
+  var nf = new Intl.NumberFormat("en-US");
+  var CART_KEY = "marsa_cart_v1";
+
+  /* ---------- أيقونات ---------- */
   var GLYPH = {
     fish: '<path d="M2 12s3.5-5 8-5c3 0 5.5 1.6 7 3 .8.8.8 3.2 0 4-1.5 1.4-4 3-7 3-4.5 0-8-5-8-5Z"/><path d="M17 9.5 22 7v10l-5-2.5"/>',
     bowl: '<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M9 7c0-2 1.5-3 3-3s3 1 3 3"/>',
@@ -37,12 +46,12 @@
     if (/مهلبية|جيلي|فاكهة|ايس كريم|ارز بلبن/.test(name)) return "dessert";
     if (/سلطة|طحينة|بابا غنوج|مخلل|باذنجان|مسقعة|جبنة|مفترية|راهب|بنجر|بطاطس شرقي|ترنشات/.test(name)) return "leaf";
     if (/صنارة|صينية|وجبة|بوكس|عزومة/.test(name)) return "gift";
-    if (/ارز|رز|مكرونة|كفتة|فاهيتا/.test(name)) return "plate";
     if (/بطاطس/.test(name)) return "fries";
+    if (/ارز|رز|مكرونة|كفتة|فاهيتا/.test(name)) return "plate";
     return catGlyph(catId);
   }
 
-  var FISH_WORDS = ["قاروص","دنيس","وقار","مياس","لوت","مرجان","بربون","موسى","بوري","بلطى","بلطي","سلمون","جندوفلي"];
+  var FISH_WORDS = ["قاروص", "دنيس", "وقار", "مياس", "لوت", "مرجان", "بربون", "موسى", "بوري", "بلطى", "بلطي", "سلمون", "جندوفلي"];
 
   function dishImage(name, catId) {
     if (catId === "cat-fish" || catId === "cat-hot" || catId === "cat-cold" || catId === "cat-sweet") return null;
@@ -56,12 +65,133 @@
     return null;
   }
 
-  function priceHTML(p, cls) {
-    if (p === null || p === undefined) return '<span class="' + cls + ' today">سعر اليوم</span>';
-    return '<span class="' + cls + '">' + nf.format(p) + (cls.indexOf("dish") > -1 ? " ج.م" : '<span class="cur">ج.م</span>') + "</span>";
+  function isDaily(p) { return p === null || p === undefined; }
+
+  function orbHTML(it, catId) {
+    var img = dishImage(it.n, catId);
+    if (img) return '<img src="' + img + '" alt="" loading="lazy" width="240" height="240">';
+    var g = itemGlyph(it.n, catId);
+    return '<span class="dish-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + GLYPH[g] + "</svg></span>";
   }
 
-  /* ---------- السلة ---------- */
+  function tileHTML(it, catId, ci, ii, delay) {
+    var price = isDaily(it.p)
+      ? '<span class="dish-price today">سعر اليوم</span>'
+      : '<span class="dish-price">' + nf.format(it.p) + " ج.م</span>";
+    return '<button class="dish" type="button" data-cat="' + ci + '" data-i="' + ii + '"' +
+      (delay ? ' style="animation-delay:' + delay + 's"' : "") + ">" +
+      '<span class="dish-orb">' + orbHTML(it, catId) + "</span>" +
+      '<span class="dish-name">' + it.n + "</span>" + price + "</button>";
+  }
+
+  /* ---------- السلة (تُحفظ في المتصفح) ---------- */
+  function loadCart() {
+    try {
+      var raw = localStorage.getItem(CART_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(function (x) { return x && x.n && typeof x.q === "number"; }) : [];
+    } catch (e) { return []; }
+  }
+  function saveCart(c) {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) {}
+  }
+  var cart = loadCart();
+
+  function cartQty() {
+    return cart.reduce(function (s, x) { return s + x.q; }, 0);
+  }
+  function cartTotal() {
+    return cart.reduce(function (s, x) { return s + (isDaily(x.p) ? 0 : x.p * x.q); }, 0);
+  }
+  function dailyCount() {
+    return cart.filter(function (x) { return isDaily(x.p); }).length;
+  }
+
+  function addToCart(catIdx, itemIdx) {
+    var cat = MENU[catIdx], it = cat && cat.items[itemIdx];
+    if (!it) return;
+    var key = cat.id + "|" + it.n;
+    var found = cart.filter(function (x) { return x.k === key; })[0];
+    if (found) found.q += 1;
+    else cart.push({ k: key, n: it.n, p: it.p, c: cat.name, q: 1 });
+    saveCart(cart);
+    paintCart();
+    flashCart();
+  }
+
+  function changeQty(key, delta) {
+    cart = cart.map(function (x) {
+      if (x.k === key) x.q += delta;
+      return x;
+    }).filter(function (x) { return x.q > 0; });
+    saveCart(cart);
+    paintCart();
+  }
+
+  function paintCart() {
+    var count = cartQty();
+    var c1 = document.getElementById("cartCount");
+    var c2 = document.getElementById("cartCount2");
+    if (c1) { c1.textContent = count; c1.hidden = count === 0; }
+    if (c2) c2.textContent = count;
+
+    var itemsEl = document.getElementById("cartItems");
+    var totalEl = document.getElementById("cartTotal");
+    var sendEl = document.getElementById("cartSend");
+    if (!itemsEl) return;
+
+    if (!cart.length) {
+      itemsEl.innerHTML = '<p class="cart-empty">السلة فاضية — دوس على أي طبق وضيفه.</p>';
+      if (totalEl) totalEl.innerHTML = "";
+      if (sendEl) { sendEl.setAttribute("aria-disabled", "true"); sendEl.style.opacity = ".5"; }
+      return;
+    }
+
+    itemsEl.innerHTML = cart.map(function (x) {
+      var line = isDaily(x.p)
+        ? '<span class="ci-daily">سعر يومي — يتأكد على التليفون</span>'
+        : '<span class="ci-price">' + nf.format(x.p * x.q) + " ج.م</span>";
+      return '<div class="ci">' +
+        '<div class="ci-main"><b>' + x.n + "</b><span class=\"ci-cat\">" + x.c + "</span>" + line + "</div>" +
+        '<div class="ci-qty">' +
+        '<button type="button" data-k="' + x.k + '" data-d="1" aria-label="زود">+</button>' +
+        "<span>" + x.q + "</span>" +
+        '<button type="button" data-k="' + x.k + '" data-d="-1" aria-label="قلل">−</button>' +
+        "</div></div>";
+    }).join("");
+
+    var total = cartTotal();
+    var daily = dailyCount();
+    if (totalEl) {
+      totalEl.innerHTML = '<span>الإجمالي</span><b>' + nf.format(total) + ' <span class="cur">ج.م</span></b>' +
+        (daily ? '<em class="cart-note">+ ' + daily + " صنف بسعر اليوم — يتأكد على التليفون</em>" : "");
+    }
+
+    if (sendEl) {
+      sendEl.style.opacity = "1";
+      sendEl.removeAttribute("aria-disabled");
+    }
+  }
+
+  function waText() {
+    var lines = ["طلب من صفحة المرسى (معاينة):", ""];
+    cart.forEach(function (x) {
+      lines.push("• " + x.q + " × " + x.n + (isDaily(x.p) ? " (سعر اليوم)" : " — " + nf.format(x.p * x.q) + " ج.م"));
+    });
+    lines.push("");
+    lines.push("الإجمالي: " + nf.format(cartTotal()) + " ج.م");
+    if (dailyCount()) lines.push("+ " + dailyCount() + " صنف بسعر اليوم — يتأكد سعره على التليفون");
+    return lines.join("\n");
+  }
+
+  function flashCart() {
+    var b = document.getElementById("cartBtn");
+    if (!b) return;
+    b.classList.add("is-pop");
+    window.setTimeout(function () { b.classList.remove("is-pop"); }, 420);
+  }
+
+  /* ---------- سكشن السلة (٦ أطباق معلّقة) ---------- */
   var currentCat = 0;
 
   function renderBasket() {
@@ -91,88 +221,34 @@
     var shown = ordered.slice(0, 6);
 
     dishesEl.innerHTML = shown.map(function (row, idx) {
-      var it = row.it, img = row.img;
-      var g = itemGlyph(it.n, cat.id);
-      var orb = img
-        ? '<img src="' + img + '" alt="" loading="lazy" width="240" height="240">'
-        : '<span class="dish-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + GLYPH[g] + "</svg></span>";
-      return '<button class="dish" type="button" data-cat="' + currentCat + '" data-i="' + row.i + '" style="animation-delay:' + (-idx * 0.6) + 's">' +
-        '<span class="dish-orb">' + orb + "</span>" +
-        '<span class="dish-name">' + it.n + "</span>" +
-        priceHTML(it.p, "dish-price") +
-        "</button>";
+      return tileHTML(row.it, cat.id, currentCat, row.i, -idx * 0.6);
     }).join("");
 
     if (hintEl) {
       var extra = cat.items.length - shown.length;
       hintEl.innerHTML = extra > 0
-        ? "وفيه <b>" + extra + "</b> صنف كمان في القسم ده — تلاقيهم في <a href='#fullmenu' style='color:var(--accent-2)'>القايمة الكاملة</a>."
+        ? "وفيه <b>" + extra + "</b> صنف كمان في القسم ده — تحت في المنيو كله."
         : "دوس على أي طبق تشوف تفاصيله.";
     }
   }
 
-  /* ---------- شيت الطبق ---------- */
-  var sheet = document.getElementById("sheet");
-  var backdrop = document.getElementById("sheetBackdrop");
-  var lastFocus = null;
-
-  function openSheet(catIdx, itemIdx) {
-    var cat = MENU[catIdx];
-    if (!cat) return;
-    var it = cat.items[itemIdx];
-    if (!it) return;
-    lastFocus = document.activeElement;
-
-    document.getElementById("sheetCat").textContent = cat.name;
-    document.getElementById("sheetName").textContent = it.n;
-    document.getElementById("sheetDesc").textContent = it.d || "";
-    document.getElementById("sheetPrice").innerHTML = (it.p === null || it.p === undefined)
-      ? "سعر اليوم"
-      : nf.format(it.p) + '<span class="cur"> ج.م</span>';
-
-    var img = dishImage(it.n, cat.id);
-    var mediaEl = document.querySelector(".sheet-media");
-    var imgEl = document.getElementById("sheetImg");
-    if (img) { imgEl.src = img; mediaEl.style.display = ""; }
-    else { mediaEl.style.display = "none"; }
-
-    document.getElementById("sheetCall").href = PHONE;
-    sheet.hidden = false;
-    backdrop.hidden = false;
-    document.body.style.overflow = "hidden";
-    document.getElementById("sheetClose").focus();
-  }
-
-  function closeSheet() {
-    sheet.hidden = true;
-    backdrop.hidden = true;
-    document.body.style.overflow = "";
-    if (lastFocus) lastFocus.focus();
-  }
-
-  /* ---------- المنيو الكامل ---------- */
+  /* ---------- المنيو كله بنفس ستايل السلة ---------- */
   function renderFullMenu() {
     var catsEl = document.getElementById("menuCats");
     var chipsEl = document.getElementById("menuChips");
     if (!catsEl || !chipsEl) return;
 
-    chipsEl.innerHTML = MENU.map(function (c, i) {
+    chipsEl.innerHTML = MENU.map(function (c) {
       return '<button class="chip" type="button" data-target="' + c.id + '">' + c.name + "</button>";
     }).join("");
 
     catsEl.innerHTML = MENU.map(function (cat, ci) {
-      var items = cat.items.map(function (it, ii) {
-        var price = (it.p === null || it.p === undefined)
-          ? '<span class="item-price today">سعر اليوم</span>'
-          : '<span class="item-price">' + nf.format(it.p) + '<span class="cur">ج.م</span></span>';
-        return '<button class="item" type="button" data-cat="' + ci + '" data-i="' + ii + '">' +
-          '<span class="item-name">' + it.n + (it.d ? '<span class="item-desc">' + it.d + "</span>" : "") + "</span>" +
-          '<span class="item-dots" aria-hidden="true"></span>' + price + "</button>";
-      }).join("");
-      return '<section class="cat" id="' + cat.id + '"><div class="cat-head"><h3>' + cat.name + "</h3>" +
-        '<span class="count">' + nf.format(cat.items.length) + " صنف</span><span class=\"rule\"></span></div>" +
+      var tiles = cat.items.map(function (it, ii) { return tileHTML(it, cat.id, ci, ii, 0); }).join("");
+      return '<section class="cat cat--visual" id="' + cat.id + '">' +
+        '<div class="cat-head"><h3>' + cat.name + "</h3>" +
+        '<span class="count">' + nf.format(cat.items.length) + ' صنف</span><span class="rule"></span></div>' +
         (cat.note ? '<p class="cat-note">' + cat.note + "</p>" : "") +
-        '<div class="cat-body">' + items + "</div></section>";
+        '<div class="dishes dishes--grid">' + tiles + "</div></section>";
     }).join("");
 
     chipsEl.addEventListener("click", function (e) {
@@ -186,16 +262,127 @@
     });
   }
 
-  /* ---------- أحداث مشتركة ---------- */
-  function wireDishClicks() {
+  /* ---------- شيت الطبق ---------- */
+  var sheet = document.getElementById("sheet");
+  var backdrop = document.getElementById("sheetBackdrop");
+  var cartSheet = document.getElementById("cartSheet");
+  var lastFocus = null;
+  var current = { cat: 0, i: 0 };
+
+  function openSheet(catIdx, itemIdx) {
+    var cat = MENU[catIdx];
+    if (!cat) return;
+    var it = cat.items[itemIdx];
+    if (!it) return;
+    current = { cat: catIdx, i: itemIdx };
+    lastFocus = document.activeElement;
+
+    document.getElementById("sheetCat").textContent = cat.name;
+    document.getElementById("sheetName").textContent = it.n;
+    document.getElementById("sheetDesc").textContent = it.d || "";
+    document.getElementById("sheetPrice").innerHTML = isDaily(it.p)
+      ? 'سعر اليوم <span class="cur">— يتأكد على التليفون</span>'
+      : nf.format(it.p) + '<span class="cur"> ج.م</span>';
+
+    var img = dishImage(it.n, cat.id);
+    var mediaEl = document.querySelector(".sheet-media");
+    var imgEl = document.getElementById("sheetImg");
+    if (img) { imgEl.src = img; mediaEl.style.display = ""; }
+    else { mediaEl.style.display = "none"; }
+
+    document.getElementById("sheetCall").href = "tel:+" + CONFIG.phone;
+    showSheet(sheet);
+  }
+
+  function showSheet(el) {
+    sheet.hidden = true;
+    cartSheet.hidden = true;
+    el.hidden = false;
+    backdrop.hidden = false;
+    document.body.style.overflow = "hidden";
+    var btn = el.querySelector(".sheet-close");
+    if (btn) btn.focus();
+  }
+
+  function closeSheets() {
+    sheet.hidden = true;
+    cartSheet.hidden = true;
+    backdrop.hidden = true;
+    document.body.style.overflow = "";
+    if (lastFocus) lastFocus.focus();
+  }
+
+  function openCart() {
+    paintCart();
+    lastFocus = document.activeElement;
+    showSheet(cartSheet);
+  }
+
+  /* ---------- أحداث ---------- */
+  function wireEvents() {
     document.addEventListener("click", function (e) {
-      var el = e.target.closest(".dish, .item");
-      if (!el || el.dataset.cat === undefined) return;
-      openSheet(+el.dataset.cat, +el.dataset.i);
+      var tile = e.target.closest(".dish");
+      if (tile && tile.dataset.cat !== undefined) { openSheet(+tile.dataset.cat, +tile.dataset.i); return; }
+      var qbtn = e.target.closest(".ci-qty button");
+      if (qbtn) { changeQty(qbtn.dataset.k, +qbtn.dataset.d); return; }
     });
-    document.getElementById("sheetClose").addEventListener("click", closeSheet);
-    backdrop.addEventListener("click", closeSheet);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+
+    document.getElementById("sheetAdd").addEventListener("click", function () {
+      addToCart(current.cat, current.i);
+      closeSheets();
+    });
+    document.getElementById("cartBtn").addEventListener("click", openCart);
+    document.getElementById("cartBtn2").addEventListener("click", openCart);
+    document.getElementById("cartClose").addEventListener("click", closeSheets);
+    document.getElementById("cartSend").addEventListener("click", sendOrder);
+    document.getElementById("cartClear").addEventListener("click", function () {
+      cart = []; saveCart(cart); paintCart();
+    });
+    document.getElementById("sheetClose").addEventListener("click", closeSheets);
+    backdrop.addEventListener("click", closeSheets);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
+  }
+
+  function custValue(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : "";
+  }
+
+  function sendOrder() {
+    var result = document.getElementById("demoResult");
+    if (!cart.length) return;
+    var name = custValue("cName"), addr = custValue("cAddr"), tel = custValue("cPhone");
+    var missing = [];
+    if (!name) missing.push("الاسم");
+    if (!addr) missing.push("العنوان");
+    if (!tel) missing.push("الرقم");
+    if (missing.length) {
+      result.hidden = false;
+      result.innerHTML = '<p class="demo-warn">ناقص: ' + missing.join(" · ") + "</p>";
+      return;
+    }
+
+    if (!CONFIG.DEMO_MODE) {
+      window.open("https://wa.me/" + CONFIG.waNumber + "?text=" + encodeURIComponent(
+        waText() + "\n\nالاسم: " + name + "\nالعنوان: " + addr + "\nالرقم: " + tel), "_blank", "noopener");
+      return;
+    }
+
+    var rows = cart.map(function (x) {
+      return "<li><b>" + x.q + "×</b> " + x.n + (isDaily(x.p) ? " — سعر يومي" : " — " + nf.format(x.p * x.q) + " ج.م") + "</li>";
+    }).join("");
+    result.hidden = false;
+    result.innerHTML =
+      '<div class="demo-card">' +
+      '<span class="demo-tag">نموذج تجريبي</span>' +
+      '<h4>ملخص الطلب</h4>' +
+      "<ul>" + rows + "</ul>" +
+      '<p class="demo-total">الإجمالي: <b>' + nf.format(cartTotal()) + " ج.م</b>" +
+      (dailyCount() ? '<em>+ ' + dailyCount() + " صنف بسعر اليوم — يتأكد على التليفون</em>" : "") + "</p>" +
+      '<p class="demo-cust">' + name + " · " + tel + "<br>" + addr + "</p>" +
+      '<p class="demo-note">ده نموذج تجريبي — الطلب مش بيتبعت للمطعم.</p>' +
+      "</div>";
+    result.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" });
   }
 
   function reduced() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -240,7 +427,6 @@
     host.innerHTML = html;
   }
 
-  /* ---------- تحميل مشهد البحر بعد ما الصفحة تخلص ---------- */
   function loadSea() {
     if (reduced()) return;
     var nav = navigator;
@@ -249,7 +435,7 @@
       var s = document.createElement("script");
       s.type = "module";
       s.src = "sea.js";
-      s.onerror = function () { /* fallback poster stays */ };
+      s.onerror = function () {};
       document.body.appendChild(s);
     };
     if ("requestIdleCallback" in window) window.requestIdleCallback(go, { timeout: 1800 });
@@ -259,7 +445,8 @@
   function boot() {
     renderBasket();
     renderFullMenu();
-    wireDishClicks();
+    paintCart();
+    wireEvents();
     wireReveal();
     wireChrome();
     makeBubbles();
