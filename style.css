@@ -368,3 +368,6 @@ a{color:inherit}
 .demo-terms{margin:8px 0 0;font-size:12.2px;line-height:1.7;color:var(--accent)}
 .cat-updated{margin:-6px 0 12px;font-size:12px;color:var(--muted);font-weight:500}
 .foot-updated{margin:0 0 8px;font-size:12.4px;color:var(--accent);font-weight:500}
+.total-ask{color:var(--accent);font-size:14px}
+.cart-plus{display:block;font-style:normal;font-size:11.4px;font-weight:600;color:var(--accent);margin-top:2px}
+.demo-total em{font-style:normal;color:var(--accent);font-size:12px}
