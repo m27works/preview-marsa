@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;600&display=swap"></noscript>
 <link rel="preload" as="image" href="assets/hero.webp">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -41,6 +41,9 @@
   </symbol>
   <symbol id="i-fb" viewBox="0 0 24 24" fill="currentColor">
     <path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.7-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12Z"/>
+  </symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 8h14l-1.2 12.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>
   </symbol>
   <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
     <path d="M4 7h16M4 12h16M4 17h16"/>
@@ -70,6 +73,10 @@
       <a href="#location">الموقع</a>
     </nav>
     <div class="head-cta">
+      <button class="cart-btn" id="cartBtn" type="button" aria-label="السلة">
+        <svg aria-hidden="true"><use href="#i-bag"/></svg>
+        <span class="cart-count" id="cartCount" hidden>0</span>
+      </button>
       <a class="btn small" href="tel:+201200402120">
         <svg aria-hidden="true"><use href="#i-phone"/></svg><span class="num">0120 040 2120</span>
       </a>
@@ -266,7 +273,7 @@
 
 <div class="mobile-bar" id="mobileBar">
   <a class="btn" href="tel:+201200402120"><svg aria-hidden="true"><use href="#i-phone"/></svg> اتصل بينا</a>
-  <a class="btn line" href="#menu"><svg aria-hidden="true"><use href="#i-menu"/></svg> السلة</a>
+  <button class="btn line" id="cartBtn2" type="button"><svg aria-hidden="true"><use href="#i-bag"/></svg> السلة (<span id="cartCount2">0</span>)</button>
 </div>
 
 <!-- تفاصيل الطبق -->
@@ -281,14 +288,37 @@
     <h3 id="sheetName">—</h3>
     <p id="sheetDesc"></p>
     <div class="sheet-price" id="sheetPrice">—</div>
-    <a class="btn" id="sheetCall" href="tel:+201200402120">
-      <svg aria-hidden="true"><use href="#i-phone"/></svg> اطلبه بالتليفون
+    <button class="btn add-btn" id="sheetAdd" type="button">
+      <svg aria-hidden="true"><use href="#i-bag"/></svg> ضيف للسلة
+    </button>
+    <a class="btn line small" id="sheetCall" href="tel:+201200402120">
+      <svg aria-hidden="true"><use href="#i-phone"/></svg> أو اطلبه بالتليفون
     </a>
     <p class="sheet-note">السعر استرشادي — بيتأكد على التليفون قبل التجهيز.</p>
   </div>
 </div>
 
-<script src="menu-data.js?v=8"></script>
-<script src="script.js?v=8"></script>
+<div class="sheet cart-sheet" id="cartSheet" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+  <button class="sheet-close" id="cartClose" type="button" aria-label="اقفل">
+    <svg aria-hidden="true"><use href="#i-close"/></svg>
+  </button>
+  <h3 id="cartTitle">سلة الطلب</h3>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-total" id="cartTotal"></div>
+  <div class="cust" id="custFields">
+    <label>الاسم<input id="cName" type="text" autocomplete="name" placeholder="اسمك"></label>
+    <label>العنوان<input id="cAddr" type="text" autocomplete="street-address" placeholder="العنوان بالتفصيل"></label>
+    <label>الرقم<input id="cPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+  </div>
+  <button class="btn" id="cartSend" type="button">
+    <svg aria-hidden="true"><use href="#i-bag"/></svg> ابعت الطلب
+  </button>
+  <div class="demo-result" id="demoResult" hidden></div>
+  <button class="btn line small cart-clear" id="cartClear" type="button">فضّي السلة</button>
+  <p class="sheet-note">الطلب بيتبعت واتساب للمطعم بالنص جاهز — الأسعار بتتأكد على التليفون قبل التجهيز.</p>
+</div>
+
+<script src="menu-data.js?v=9"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>
