@@ -64,7 +64,7 @@ function bail() {
   for (let i = 0; i < 7; i++) {
     const geo = new THREE.PlaneGeometry(6 + Math.random() * 7, 30);
     const mat = new THREE.MeshBasicMaterial({
-      map: rayTex, transparent: true, opacity: 0.24 + Math.random() * 0.18,
+      map: rayTex, transparent: true, opacity: 0.3 + Math.random() * 0.22,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     });
     const m = new THREE.Mesh(geo, mat);
@@ -115,8 +115,8 @@ function bail() {
   bodyGeo.rotateZ(Math.PI / 2);
   const tailGeo = new THREE.ConeGeometry(0.17, 0.34, 3);
   tailGeo.rotateZ(-Math.PI / 2);
-  const fishMat = new THREE.MeshBasicMaterial({ color: 0x114b59, transparent: true, opacity: 0.92 });
-  const fishMatLight = new THREE.MeshBasicMaterial({ color: 0x2f95a8, transparent: true, opacity: 0.8 });
+  const fishMat = new THREE.MeshBasicMaterial({ color: 0x1d6f80, transparent: true, opacity: 0.95 });
+  const fishMatLight = new THREE.MeshBasicMaterial({ color: 0x53b8c9, transparent: true, opacity: 0.85 });
 
   for (let i = 0; i < 24; i++) {
     const g = new THREE.Group();
