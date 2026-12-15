@@ -9,7 +9,10 @@
     DEMO_MODE: true,             // true = الطلب مبيتبعتش لأي حد | false = يفتح واتساب المطعم
     phone: "01200402120",        // رقم جوجل مابس (للاتصال)
     phoneDisplay: "0120 040 2120",
-    waNumber: "201200402120"     // نفس الرقم بصيغة واتساب الدولية
+    waNumber: "201200402120",    // نفس الرقم بصيغة واتساب الدولية
+    sheetCsv: "https://docs.google.com/spreadsheets/d/17lNlK0dcx_QQ5gJjiWK2jVFT7Xc8fyHry26w3yNlQ7k/gviz/tq?tqx=out:csv&sheet=%D8%A7%D9%84%D9%85%D9%86%D9%8A%D9%88",   // شيت «منيو المرسى» — صاحب المطعم بيعدّل منه الأسعار
+    sheetTtl: 5 * 60 * 1000,     // كاش قصير: دقايق مش ساعات
+    sheetTimeout: 4000           // لو الشيت اتأخر، الصفحة تكمل بالمنيو المحلي
   };
 
   var nf = new Intl.NumberFormat("en-US");
@@ -100,6 +103,177 @@
     return null;
   }
 
+  /* ---------- المنيو من جوجل شيت: صاحب المطعم يغيّر الأسعار بنفسه ---------- */
+  var DAILY_NOTE = "الأسعار دي بتتغير كل يوم — السعر اللي ظاهر هو سعر النهاردة، ويتأكد على التليفون قبل الطلب";
+  var LOCAL_MENU = JSON.parse(JSON.stringify(MENU));
+  var SHEET_CACHE_KEY = "marsa_sheet_cache_v1";
+
+  function effectivePrice(it) {
+    if (!it) return null;
+    if (it.t !== null && it.t !== undefined) return it.t;
+    return it.p === undefined ? null : it.p;
+  }
+
+  function parseCsv(txt) {
+    var rows = [], row = [], cell = "", q = false, i, ch;
+    for (i = 0; i < txt.length; i++) {
+      ch = txt[i];
+      if (q) {
+        if (ch === '"') {
+          if (txt[i + 1] === '"') { cell += '"'; i++; } else q = false;
+        } else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch !== "\r") cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) {
+      return r.some(function (c) { return String(c).trim() !== ""; });
+    });
+  }
+
+  function toNum(v) {
+    var s = String(v === null || v === undefined ? "" : v).replace(/[^\d.\-]/g, "");
+    if (!s || s === "-" || s === ".") return null;
+    var n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function applySheet(rows) {
+    if (!rows || rows.length < 2) return false;
+    var head = rows[0].map(function (c) { return String(c).trim(); });
+    var iCat = head.indexOf("القسم"), iName = head.indexOf("الصنف"),
+        iPrice = head.indexOf("السعر"), iToday = head.indexOf("سعر اليوم"),
+        iAvail = head.indexOf("متاح");
+    if (iCat < 0) iCat = 0;
+    if (iName < 0) iName = 1;
+    if (iPrice < 0) iPrice = 2;
+    if (iToday < 0) iToday = 3;
+    if (iAvail < 0) iAvail = 4;
+
+    var localByCat = {};
+    LOCAL_MENU.forEach(function (c) {
+      var m = {};
+      c.items.forEach(function (it) { m[it.n] = it; });
+      localByCat[c.name] = { cat: c, items: m };
+    });
+
+    var cats = [], byName = {}, seq = 0, r, i;
+    for (r = 1; r < rows.length; r++) {
+      var row = rows[r];
+      var catName = String(row[iCat] === undefined ? "" : row[iCat]).trim();
+      var itemName = String(row[iName] === undefined ? "" : row[iName]).trim();
+      if (!catName || !itemName) continue;
+      var avail = String(row[iAvail] === undefined ? "" : row[iAvail]).trim();
+      if (/^(لا|لأ|لاء|no|false|0)$/i.test(avail)) continue;
+
+      var cat = byName[catName];
+      if (!cat) {
+        var local = localByCat[catName];
+        cat = {
+          id: local ? local.cat.id : "cat-sheet-" + (++seq),
+          name: catName,
+          note: local ? local.cat.note : "",
+          items: []
+        };
+        byName[catName] = cat;
+        cats.push(cat);
+      }
+      var li = localByCat[catName] && localByCat[catName].items[itemName];
+      cat.items.push({
+        n: itemName,
+        d: li && li.d ? li.d : "",
+        p: toNum(row[iPrice]),
+        t: toNum(row[iToday])
+      });
+    }
+    if (!cats.length) return false;
+
+    MENU.length = 0;
+    for (i = 0; i < cats.length; i++) MENU.push(cats[i]);
+
+    // أسعار السلة تتزامن مع السعر الظاهر حاليًا
+    cart.forEach(function (x) {
+      for (var a = 0; a < MENU.length; a++) {
+        if (MENU[a].name !== x.c) continue;
+        for (var b = 0; b < MENU[a].items.length; b++) {
+          if (MENU[a].items[b].n === x.n) { x.p = effectivePrice(MENU[a].items[b]); return; }
+        }
+      }
+    });
+    saveCart(cart);
+    return true;
+  }
+
+  function sheetStatus(kind, txt) {
+    var el = document.getElementById("menuStatus");
+    if (!el) return;
+    el.textContent = txt;
+    el.setAttribute("data-kind", kind);
+  }
+
+  function readSheetCache() {
+    try {
+      var raw = localStorage.getItem(SHEET_CACHE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      return o && o.ts && o.rows ? o : null;
+    } catch (e) { return null; }
+  }
+  function writeSheetCache(rows) {
+    try { localStorage.setItem(SHEET_CACHE_KEY, JSON.stringify({ ts: Date.now(), rows: rows })); } catch (e) {}
+  }
+  function hm(ts) {
+    var d = new Date(ts);
+    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  }
+
+  function loadSheet(force) {
+    var cached = readSheetCache();
+    if (cached && !force && Date.now() - cached.ts < CONFIG.sheetTtl) {
+      if (applySheet(cached.rows)) {
+        refreshViews();
+        sheetStatus("ok", "الأسعار من شيت المطعم · آخر تحديث " + hm(cached.ts));
+        return;
+      }
+    }
+    if (!CONFIG.sheetCsv || !window.fetch) {
+      sheetStatus("local", "الأسعار من نسخة الصفحة");
+      return;
+    }
+
+    sheetStatus("busy", "بنجيب الأسعار من شيت المطعم…");
+    var ctrl = window.AbortController ? new window.AbortController() : null;
+    var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, CONFIG.sheetTimeout);
+    var url = CONFIG.sheetCsv + "&_=" + Date.now();
+
+    window.fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) {
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.text();
+      })
+      .then(function (txt) {
+        var rows = parseCsv(txt);
+        if (!applySheet(rows)) throw new Error("empty");
+        writeSheetCache(rows);
+        refreshViews();
+        sheetStatus("ok", "الأسعار من شيت المطعم · آخر تحديث " + hm(Date.now()));
+      })
+      .catch(function () {
+        sheetStatus("local", "مش قادرين نوصل للشيت دلوقتي — بنعرض الأسعار المحفوظة، والسلة شغالة عادي");
+      })
+      .then(function () { window.clearTimeout(timer); });
+  }
+
+  function refreshViews() {
+    if (!MENU.length) return;
+    if (currentCat >= MENU.length) currentCat = 0;
+    renderBasket();
+    renderFullMenu();
+    paintCart();
+  }
+
   function isDaily(p) { return p === null || p === undefined; }
 
   function orbHTML(it, catId) {
@@ -110,9 +284,10 @@
   }
 
   function tileHTML(it, catId, ci, ii, delay) {
-    var price = isDaily(it.p)
+    var shown = effectivePrice(it);
+    var price = isDaily(shown)
       ? '<span class="dish-price today">سعر اليوم</span>'
-      : '<span class="dish-price">' + nf.format(it.p) + " ج.م</span>";
+      : '<span class="dish-price">' + nf.format(shown) + " ج.م</span>";
     return '<button class="dish" type="button" data-cat="' + ci + '" data-i="' + ii + '"' +
       (delay ? ' style="animation-delay:' + delay + 's"' : "") + ">" +
       '<span class="dish-orb">' + orbHTML(it, catId) + "</span>" +
@@ -148,7 +323,7 @@
     var key = cat.id + "|" + it.n;
     var found = cart.filter(function (x) { return x.k === key; })[0];
     if (found) found.q += 1;
-    else cart.push({ k: key, n: it.n, p: it.p, c: cat.name, q: 1 });
+    else cart.push({ k: key, n: it.n, p: effectivePrice(it), c: cat.name, q: 1 });
     saveCart(cart);
     paintCart();
     flashCart();
@@ -235,11 +410,11 @@
     var hintEl = document.getElementById("basketHint");
     if (!dishesEl || !chipsEl) return;
 
-    if (!chipsEl.dataset.ready) {
-      chipsEl.innerHTML = MENU.map(function (c, i) {
-        return '<button class="chip' + (i === 0 ? " is-active" : "") + '" type="button" role="tab" data-i="' + i + '">' + c.name + "</button>";
-      }).join("");
-      chipsEl.dataset.ready = "1";
+    chipsEl.innerHTML = MENU.map(function (c, i) {
+      return '<button class="chip' + (i === currentCat ? " is-active" : "") + '" type="button" role="tab" data-i="' + i + '">' + c.name + "</button>";
+    }).join("");
+    if (!chipsEl.dataset.wired) {
+      chipsEl.dataset.wired = "1";
       chipsEl.addEventListener("click", function (e) {
         var chip = e.target.closest(".chip");
         if (!chip) return;
@@ -249,6 +424,8 @@
       });
     }
 
+    if (!MENU.length) return;
+    if (currentCat >= MENU.length) currentCat = 0;
     var cat = MENU[currentCat];
     var ordered = cat.items
       .map(function (it, i) { return { it: it, i: i, img: dishImage(it.n, cat.id) }; })
@@ -286,7 +463,9 @@
         '<div class="dishes dishes--grid">' + tiles + "</div></section>";
     }).join("");
 
-    chipsEl.addEventListener("click", function (e) {
+    if (!chipsEl.dataset.wired) {
+      chipsEl.dataset.wired = "1";
+      chipsEl.addEventListener("click", function (e) {
       var chip = e.target.closest(".chip");
       if (!chip) return;
       var target = document.getElementById(chip.dataset.target);
@@ -294,7 +473,8 @@
       var offset = (document.getElementById("siteHead").offsetHeight || 64) + 34 + 58;
       window.scrollTo({ top: target.getBoundingClientRect().top + window.pageYOffset - offset, behavior: reduced() ? "auto" : "smooth" });
       chipsEl.querySelectorAll(".chip").forEach(function (c) { c.classList.toggle("is-active", c === chip); });
-    });
+      });
+    }
   }
 
   /* ---------- شيت الطبق ---------- */
@@ -315,9 +495,16 @@
     document.getElementById("sheetCat").textContent = cat.name;
     document.getElementById("sheetName").textContent = it.n;
     document.getElementById("sheetDesc").textContent = it.d || "";
-    document.getElementById("sheetPrice").innerHTML = isDaily(it.p)
+    var shownPrice = effectivePrice(it);
+    document.getElementById("sheetPrice").innerHTML = isDaily(shownPrice)
       ? 'سعر اليوم <span class="cur">— يتأكد على التليفون</span>'
-      : nf.format(it.p) + '<span class="cur"> ج.م</span>';
+      : nf.format(shownPrice) + '<span class="cur"> ج.م</span>';
+    var noteEl = document.getElementById("sheetNote");
+    if (noteEl) {
+      var showNote = cat.id === "cat-fish" || (it.t !== null && it.t !== undefined);
+      noteEl.hidden = !showNote;
+      noteEl.textContent = DAILY_NOTE;
+    }
 
     var img = dishImage(it.n, cat.id);
     var mediaEl = document.querySelector(".sheet-media");
@@ -373,6 +560,8 @@
     document.getElementById("cartClear").addEventListener("click", function () {
       cart = []; saveCart(cart); paintCart();
     });
+    var refreshBtn = document.getElementById("menuRefresh");
+    if (refreshBtn) refreshBtn.addEventListener("click", function () { loadSheet(true); });
     document.getElementById("sheetClose").addEventListener("click", closeSheets);
     backdrop.addEventListener("click", closeSheets);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheets(); });
@@ -485,6 +674,7 @@
     wireReveal();
     wireChrome();
     makeBubbles();
+    loadSheet(false);
     if (document.readyState === "complete") loadSea();
     else window.addEventListener("load", loadSea, { once: true });
   }
