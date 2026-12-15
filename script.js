@@ -105,6 +105,7 @@
 
   /* ---------- المنيو من جوجل شيت: صاحب المطعم يغيّر الأسعار بنفسه ---------- */
   var DAILY_NOTE = "الأسعار دي بتتغير كل يوم — السعر اللي ظاهر هو سعر النهاردة، ويتأكد على التليفون قبل الطلب";
+  var TERMS = "الأسعار بتتغير يوميًا. لو في أي تغيير في السعر هنبلغك قبل ما يتجهز الطلب.";
   var LOCAL_MENU = JSON.parse(JSON.stringify(MENU));
   var SHEET_CACHE_KEY = "marsa_sheet_cache_v1";
   var MENU_UPDATED = null;   // تاريخ آخر تحديث للأسعار من عمود «آخر تحديث» في الشيت
@@ -135,8 +136,6 @@
     var txt = updatedText();
     var f = document.getElementById("footUpdated");
     if (f) { f.textContent = txt; f.hidden = !txt; }
-    var u = document.getElementById("menuUpdated");
-    if (u) { u.textContent = txt; u.hidden = !txt; }
   }
 
   function effectivePrice(it) {
@@ -407,7 +406,7 @@
 
     itemsEl.innerHTML = cart.map(function (x) {
       var line = isDaily(x.p)
-        ? '<span class="ci-daily">سعر يومي — يتأكد على التليفون</span>'
+        ? '<span class="ci-daily">سعر اليوم</span>'
         : '<span class="ci-price">' + nf.format(x.p * x.q) + " ج.م</span>";
       return '<div class="ci">' +
         '<div class="ci-main"><b>' + x.n + "</b><span class=\"ci-cat\">" + x.c + "</span>" + line + "</div>" +
@@ -421,8 +420,7 @@
     var total = cartTotal();
     var daily = dailyCount();
     if (totalEl) {
-      totalEl.innerHTML = '<span>الإجمالي</span><b>' + nf.format(total) + ' <span class="cur">ج.م</span></b>' +
-        (daily ? '<em class="cart-note">+ ' + daily + " صنف بسعر اليوم — يتأكد على التليفون</em>" : "");
+      totalEl.innerHTML = '<span>الإجمالي</span><b>' + nf.format(total) + ' <span class="cur">ج.م</span></b>';
     }
 
     if (sendEl) {
@@ -438,7 +436,7 @@
     });
     lines.push("");
     lines.push("الإجمالي: " + nf.format(cartTotal()) + " ج.م");
-    if (dailyCount()) lines.push("+ " + dailyCount() + " صنف بسعر اليوم — يتأكد سعره على التليفون");
+    lines.push(TERMS);
     return lines.join("\n");
   }
 
@@ -508,7 +506,6 @@
         '<div class="cat-head"><h3>' + cat.name + "</h3>" +
         '<span class="count">' + nf.format(cat.items.length) + ' صنف</span><span class="rule"></span></div>' +
         (cat.note ? '<p class="cat-note">' + cat.note + "</p>" : "") +
-        (cat.id === "cat-fish" && updatedText() ? '<p class="cat-updated">' + updatedText() + "</p>" : "") +
         '<div class="dishes dishes--grid">' + tiles + "</div></section>";
     }).join("");
 
@@ -551,12 +548,7 @@
       : (basePrice === null
         ? 'اسأل عن سعر النهاردة <span class="cur">— بيتأكد على التليفون</span>'
         : nf.format(basePrice) + '<span class="cur"> ج.م</span>');
-    var noteEl = document.getElementById("sheetNote");
-    if (noteEl) {
-      var showNote = cat.id === "cat-fish" || (it.t !== null && it.t !== undefined);
-      noteEl.hidden = !showNote;
-      noteEl.textContent = DAILY_NOTE + (updatedText() ? " · " + updatedText() : "");
-    }
+
 
     var img = dishImage(it.n, cat.id);
     var mediaEl = document.querySelector(".sheet-media");
@@ -653,8 +645,8 @@
       '<span class="demo-tag">نموذج تجريبي</span>' +
       '<h4>ملخص الطلب</h4>' +
       "<ul>" + rows + "</ul>" +
-      '<p class="demo-total">الإجمالي: <b>' + nf.format(cartTotal()) + " ج.م</b>" +
-      (dailyCount() ? '<em>+ ' + dailyCount() + " صنف بسعر اليوم — يتأكد على التليفون</em>" : "") + "</p>" +
+      '<p class="demo-total">الإجمالي: <b>' + nf.format(cartTotal()) + " ج.م</b></p>" +
+      '<p class="demo-terms">' + TERMS + "</p>" +
       '<p class="demo-cust">' + name + " · " + tel + "<br>" + addr + "</p>" +
       '<p class="demo-note">ده نموذج تجريبي — الطلب مش بيتبعت للمطعم.</p>' +
       "</div>";
