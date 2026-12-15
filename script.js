@@ -55,12 +55,16 @@
 
   /* صورة كل نوع سمك/مأكول بحري */
   var SPECIES = [
-    [/بيض سبيط|بطارخ/, "assets/fish-roe.webp"],
+    [/وقار/, "assets/fish-grouper.webp"],
+    [/مرجان/, "assets/fish-grouper2.webp"],
+    [/بيض سبيط/, "assets/fish-roe2.webp"],
+    [/بطارخ/, "assets/fish-roe.webp"],
     [/كافيار/, "assets/fish-caviar.webp"],
-    [/قاروص|مياس|لوت/, "assets/fish-bass.webp"],
+    [/قاروص|لوت/, "assets/fish-bass.webp"],
+    [/مياس/, "assets/fish-bass2.webp"],
     [/دنيس/, "assets/fish-bream.webp"],
-    [/وقار|مرجان/, "assets/fish-grouper.webp"],
-    [/بربون|بوري/, "assets/fish-mullet.webp"],
+    [/بربون/, "assets/fish-mullet2.webp"],
+    [/بوري/, "assets/fish-mullet.webp"],
     [/موسى/, "assets/fish-sole.webp"],
     [/بلطى|بلطي/, "assets/fish-tilapia.webp"],
     [/سلمون/, "assets/fish-salmon.webp"],
@@ -84,6 +88,9 @@
     if (catId === "cat-fish" || catId === "cat-starters" || catId === "cat-offers") {
       var sp = speciesImage(name);
       if (sp) return sp;
+    }
+    if (catId === "cat-fish" && /جمبري/.test(name)) {
+      return /٣٠\/٢٠|٢٠\/١٠/.test(name) ? "assets/shrimp2.webp" : "assets/shrimp.webp";
     }
     if (name.indexOf("جمبري") > -1 || name.indexOf("كابوريا") > -1) return "assets/shrimp.webp";
     if (name.indexOf("سبيط") > -1 || name.indexOf("كاليماري") > -1) return "assets/calamari.webp";
