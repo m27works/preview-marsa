@@ -174,13 +174,15 @@
     if (!rows || rows.length < 2) return false;
     var head = rows[0].map(function (c) { return String(c).trim(); });
     var iCat = head.indexOf("القسم"), iName = head.indexOf("الصنف"),
+        iDesc = head.indexOf("وصف"),
         iPrice = head.indexOf("السعر"), iToday = head.indexOf("سعر اليوم"),
         iAvail = head.indexOf("متاح");
     if (iCat < 0) iCat = 0;
     if (iName < 0) iName = 1;
-    if (iPrice < 0) iPrice = 2;
-    if (iToday < 0) iToday = 3;
-    if (iAvail < 0) iAvail = 4;
+    if (iDesc < 0) iDesc = 2;
+    if (iPrice < 0) iPrice = 3;
+    if (iToday < 0) iToday = 4;
+    if (iAvail < 0) iAvail = 5;
 
     var localByCat = {};
     LOCAL_MENU.forEach(function (c) {
@@ -220,9 +222,10 @@
         cats.push(cat);
       }
       var li = localByCat[catName] && localByCat[catName].items[itemName];
+      var descCell = row[iDesc] === undefined || row[iDesc] === null ? "" : String(row[iDesc]).trim();
       cat.items.push({
         n: itemName,
-        d: li && li.d ? li.d : "",
+        d: descCell || (head.indexOf("وصف") < 0 && li && li.d ? li.d : ""),
         p: toNum(row[iPrice]),
         t: toNum(row[iToday])
       });
@@ -561,7 +564,9 @@
 
     document.getElementById("sheetCat").textContent = cat.name;
     document.getElementById("sheetName").textContent = it.n;
-    document.getElementById("sheetDesc").textContent = it.d || "";
+    var descEl = document.getElementById("sheetDesc");
+    descEl.textContent = it.d || "";
+    descEl.hidden = !it.d;
     var todayPrice = it.t !== null && it.t !== undefined ? it.t : null;
     var basePrice = it.p === undefined ? null : it.p;
     document.getElementById("sheetPrice").innerHTML = basePrice !== null
