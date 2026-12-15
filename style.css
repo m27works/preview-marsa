@@ -355,3 +355,12 @@ a{color:inherit}
   [data-reveal],.hero-inner>*{opacity:1;transform:none}
   .sea-canvas{display:none}
 }
+
+/* ---------- مزامنة الأسعار مع شيت المطعم ---------- */
+.menu-sync{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 4px}
+.menu-sync .btn{padding:9px 16px;font-size:13px}
+.sync-status{font-size:12.4px;line-height:1.6;color:var(--muted)}
+.sync-status[data-kind="ok"]{color:var(--sea-soft)}
+.sync-status[data-kind="busy"]{color:var(--accent)}
+.sheet-note{margin:4px 0 14px;padding:9px 12px;border-radius:12px;background:rgba(240,128,60,.12);color:#8a4519;font-size:12.6px;line-height:1.75}
+@media (prefers-color-scheme:dark){.sheet-note{color:#F6C69E}}
