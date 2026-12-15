@@ -29,6 +29,17 @@
     return "fish";
   }
 
+  function itemGlyph(name, catId) {
+    if (/طاجن|برام|صدفة|حلة/.test(name)) return "pot";
+    if (/شوربة|بيسك|كشك|تغميسة/.test(name)) return "bowl";
+    if (/شاي|قهوة|نسكافيه|أسبريسو|كابيتشينو|هوت|أعشاب|عصير|ليمون|مياه|كانز|صن شاين|مانجو|برتقال|فراولة|جوافة|بطيخ/.test(name)) return "cup";
+    if (/مهلبية|جيلي|فاكهة|ايس كريم|ارز بلبن/.test(name)) return "dessert";
+    if (/سلطة|طحينة|بابا غنوج|مخلل|باذنجان|مسقعة|جبنة|مفترية|راهب|بنجر|بطاطس شرقي|ترنشات/.test(name)) return "leaf";
+    if (/صنارة|صينية|وجبة|بوكس|عزومة/.test(name)) return "gift";
+    if (/ارز|رز|مكرونة|كفتة|فاهيتا|بطاطس|بساريا/.test(name)) return "plate";
+    return catGlyph(catId);
+  }
+
   var FISH_WORDS = ["قاروص","دنيس","وقار","مياس","لوت","مرجان","بربون","موسى","بوري","بلطى","بلطي","سلمون","جندوفلي"];
 
   function dishImage(name, catId) {
@@ -70,15 +81,18 @@
     }
 
     var cat = MENU[currentCat];
-    var shown = cat.items.slice(0, 8);
+    var ordered = cat.items
+      .map(function (it, i) { return { it: it, i: i, img: dishImage(it.n, cat.id) }; })
+      .sort(function (a, b) { return (a.img ? 0 : 1) - (b.img ? 0 : 1) || a.i - b.i; });
+    var shown = ordered.slice(0, 6);
 
-    dishesEl.innerHTML = shown.map(function (it, idx) {
-      var img = dishImage(it.n, cat.id);
-      var g = catGlyph(cat.id);
+    dishesEl.innerHTML = shown.map(function (row, idx) {
+      var it = row.it, img = row.img;
+      var g = itemGlyph(it.n, cat.id);
       var orb = img
         ? '<img src="' + img + '" alt="" loading="lazy" width="240" height="240">'
         : '<span class="dish-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + GLYPH[g] + "</svg></span>";
-      return '<button class="dish" type="button" data-cat="' + currentCat + '" data-i="' + idx + '" style="animation-delay:' + (-idx * 0.6) + 's">' +
+      return '<button class="dish" type="button" data-cat="' + currentCat + '" data-i="' + row.i + '" style="animation-delay:' + (-idx * 0.6) + 's">' +
         '<span class="dish-orb">' + orb + "</span>" +
         '<span class="dish-name">' + it.n + "</span>" +
         priceHTML(it.p, "dish-price") +
