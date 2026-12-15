@@ -36,7 +36,8 @@
     if (/مهلبية|جيلي|فاكهة|ايس كريم|ارز بلبن/.test(name)) return "dessert";
     if (/سلطة|طحينة|بابا غنوج|مخلل|باذنجان|مسقعة|جبنة|مفترية|راهب|بنجر|بطاطس شرقي|ترنشات/.test(name)) return "leaf";
     if (/صنارة|صينية|وجبة|بوكس|عزومة/.test(name)) return "gift";
-    if (/ارز|رز|مكرونة|كفتة|فاهيتا|بطاطس|بساريا/.test(name)) return "plate";
+    if (/ارز|رز|مكرونة|كفتة|فاهيتا/.test(name)) return "plate";
+    if (/بطاطس|بساريا/.test(name)) return "bowl";
     return catGlyph(catId);
   }
 
