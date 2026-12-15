@@ -53,15 +53,43 @@
 
   var FISH_WORDS = ["قاروص", "دنيس", "وقار", "مياس", "لوت", "مرجان", "بربون", "موسى", "بوري", "بلطى", "بلطي", "سلمون", "جندوفلي"];
 
+  /* صورة كل نوع سمك/مأكول بحري */
+  var SPECIES = [
+    [/بيض سبيط|بطارخ/, "assets/fish-roe.webp"],
+    [/كافيار/, "assets/fish-caviar.webp"],
+    [/قاروص|مياس|لوت/, "assets/fish-bass.webp"],
+    [/دنيس/, "assets/fish-bream.webp"],
+    [/وقار|مرجان/, "assets/fish-grouper.webp"],
+    [/بربون|بوري/, "assets/fish-mullet.webp"],
+    [/موسى/, "assets/fish-sole.webp"],
+    [/بلطى|بلطي/, "assets/fish-tilapia.webp"],
+    [/سلمون/, "assets/fish-salmon.webp"],
+    [/سبيط|كاليماري/, "assets/fish-squid.webp"],
+    [/كابوريا/, "assets/fish-crab.webp"],
+    [/سردين/, "assets/fish-sardines.webp"],
+    [/فسيخ/, "assets/fish-fesikh.webp"],
+    [/رنجة/, "assets/fish-herring.webp"],
+    [/جندوفلي/, "assets/fish-clams.webp"]
+  ];
+
+  function speciesImage(name) {
+    for (var i = 0; i < SPECIES.length; i++) if (SPECIES[i][0].test(name)) return SPECIES[i][1];
+    return null;
+  }
+
   function dishImage(name, catId) {
-    if (catId === "cat-fish" || catId === "cat-hot" || catId === "cat-cold" || catId === "cat-sweet") return null;
+    if (catId === "cat-hot" || catId === "cat-cold" || catId === "cat-sweet") return null;
     if (/بطاطس/.test(name)) return "assets/fries.webp";
     if (/بساريا/.test(name)) return "assets/bisaria.webp";
+    if (catId === "cat-fish" || catId === "cat-starters" || catId === "cat-offers") {
+      var sp = speciesImage(name);
+      if (sp) return sp;
+    }
     if (name.indexOf("جمبري") > -1 || name.indexOf("كابوريا") > -1) return "assets/shrimp.webp";
     if (name.indexOf("سبيط") > -1 || name.indexOf("كاليماري") > -1) return "assets/calamari.webp";
     if (name.indexOf("شوربة") > -1 || name.indexOf("بيسك") > -1) return "assets/soup.webp";
     if (/ارز|رز|مكرونة|كفتة|تغميسة|فاهيتا|صدفة|برام/.test(name)) return "assets/rice.webp";
-    for (var i = 0; i < FISH_WORDS.length; i++) if (name.indexOf(FISH_WORDS[i]) > -1) return "assets/fish.webp";
+    for (var i = 0; i < FISH_WORDS.length; i++) if (name.indexOf(FISH_WORDS[i]) > -1) return "assets/fish-bass.webp";
     return null;
   }
 
