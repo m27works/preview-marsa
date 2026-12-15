@@ -406,7 +406,7 @@
 
     itemsEl.innerHTML = cart.map(function (x) {
       var line = isDaily(x.p)
-        ? '<span class="ci-daily">سعر اليوم</span>'
+        ? '<span class="ci-daily">السعر يتأكد على التليفون</span>'
         : '<span class="ci-price">' + nf.format(x.p * x.q) + " ج.م</span>";
       return '<div class="ci">' +
         '<div class="ci-main"><b>' + x.n + "</b><span class=\"ci-cat\">" + x.c + "</span>" + line + "</div>" +
@@ -419,8 +419,12 @@
 
     var total = cartTotal();
     var daily = dailyCount();
+    var priced = cart.length - daily;
     if (totalEl) {
-      totalEl.innerHTML = '<span>الإجمالي</span><b>' + nf.format(total) + ' <span class="cur">ج.م</span></b>';
+      totalEl.innerHTML = '<span>الإجمالي</span>' + (priced === 0
+        ? '<b class="total-ask">بيتحدد على التليفون</b>'
+        : '<b>' + nf.format(total) + ' <span class="cur">ج.م</span></b>' +
+          (daily ? '<em class="cart-plus">+ أصناف بسعر اليوم</em>' : ""));
     }
 
     if (sendEl) {
@@ -435,7 +439,9 @@
       lines.push("• " + x.q + " × " + x.n + (isDaily(x.p) ? " (سعر اليوم)" : " — " + nf.format(x.p * x.q) + " ج.م"));
     });
     lines.push("");
-    lines.push("الإجمالي: " + nf.format(cartTotal()) + " ج.م");
+    lines.push(dailyCount() === cart.length
+      ? "الإجمالي: بيتحدد على التليفون"
+      : "الإجمالي: " + nf.format(cartTotal()) + " ج.م" + (dailyCount() ? " + أصناف بسعر اليوم" : ""));
     lines.push(TERMS);
     return lines.join("\n");
   }
@@ -637,7 +643,7 @@
     }
 
     var rows = cart.map(function (x) {
-      return "<li><b>" + x.q + "×</b> " + x.n + (isDaily(x.p) ? " — سعر يومي" : " — " + nf.format(x.p * x.q) + " ج.م") + "</li>";
+      return "<li><b>" + x.q + "×</b> " + x.n + (isDaily(x.p) ? " — السعر يتأكد على التليفون" : " — " + nf.format(x.p * x.q) + " ج.م") + "</li>";
     }).join("");
     result.hidden = false;
     result.innerHTML =
@@ -645,7 +651,9 @@
       '<span class="demo-tag">نموذج تجريبي</span>' +
       '<h4>ملخص الطلب</h4>' +
       "<ul>" + rows + "</ul>" +
-      '<p class="demo-total">الإجمالي: <b>' + nf.format(cartTotal()) + " ج.م</b></p>" +
+      '<p class="demo-total">الإجمالي: ' + (dailyCount() === cart.length
+        ? "<b>بيتحدد على التليفون</b>"
+        : "<b>" + nf.format(cartTotal()) + " ج.م</b>" + (dailyCount() ? " <em>+ أصناف بسعر اليوم</em>" : "")) + "</p>" +
       '<p class="demo-terms">' + TERMS + "</p>" +
       '<p class="demo-cust">' + name + " · " + tel + "<br>" + addr + "</p>" +
       '<p class="demo-note">ده نموذج تجريبي — الطلب مش بيتبعت للمطعم.</p>' +
