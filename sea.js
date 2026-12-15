@@ -64,7 +64,7 @@ function bail() {
   for (let i = 0; i < 7; i++) {
     const geo = new THREE.PlaneGeometry(6 + Math.random() * 7, 30);
     const mat = new THREE.MeshBasicMaterial({
-      map: rayTex, transparent: true, opacity: 0.16 + Math.random() * 0.14,
+      map: rayTex, transparent: true, opacity: 0.24 + Math.random() * 0.18,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     });
     const m = new THREE.Mesh(geo, mat);
@@ -88,7 +88,7 @@ function bail() {
   }
   pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const points = new THREE.Points(pGeo, new THREE.PointsMaterial({
-    color: 0xbfeef7, size: 0.055, transparent: true, opacity: 0.55,
+    color: 0xcdf4ff, size: 0.075, transparent: true, opacity: 0.7,
     depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
   }));
   world.add(points);
@@ -115,18 +115,18 @@ function bail() {
   bodyGeo.rotateZ(Math.PI / 2);
   const tailGeo = new THREE.ConeGeometry(0.17, 0.34, 3);
   tailGeo.rotateZ(-Math.PI / 2);
-  const fishMat = new THREE.MeshBasicMaterial({ color: 0x0b3d4a, transparent: true, opacity: 0.9 });
-  const fishMatLight = new THREE.MeshBasicMaterial({ color: 0x1b6f80, transparent: true, opacity: 0.75 });
+  const fishMat = new THREE.MeshBasicMaterial({ color: 0x114b59, transparent: true, opacity: 0.92 });
+  const fishMatLight = new THREE.MeshBasicMaterial({ color: 0x2f95a8, transparent: true, opacity: 0.8 });
 
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 24; i++) {
     const g = new THREE.Group();
     const body = new THREE.Mesh(bodyGeo, i % 3 === 0 ? fishMatLight : fishMat);
     const tail = new THREE.Mesh(tailGeo, body.material);
     tail.position.x = -0.46;
     g.add(body, tail);
-    const s = 0.7 + Math.random() * 0.9;
+    const s = 0.9 + Math.random() * 1.3;
     g.scale.setScalar(s);
-    g.position.set((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 12, -2 - Math.random() * 14);
+    g.position.set((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 13, 1 - Math.random() * 15);
     g.userData = {
       speed: 0.35 + Math.random() * 0.55,
       dir: Math.random() > 0.5 ? 1 : -1,
@@ -140,6 +140,27 @@ function bail() {
     world.add(g);
     fish.push(g);
   }
+
+  /* ---------- وهج السطح ---------- */
+  function glowTexture() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d");
+    const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    rg.addColorStop(0, "rgba(190,245,255,0.95)");
+    rg.addColorStop(0.45, "rgba(140,225,245,0.35)");
+    rg.addColorStop(1, "rgba(120,200,230,0)");
+    g.fillStyle = rg;
+    g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }
+  const surface = new THREE.Mesh(
+    new THREE.PlaneGeometry(70, 70),
+    new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  surface.rotation.x = Math.PI / 2;
+  surface.position.y = 13;
+  world.add(surface);
 
   /* ---------- قاع ---------- */
   const floor = new THREE.Mesh(
