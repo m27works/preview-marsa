@@ -11,7 +11,7 @@
     phoneDisplay: "0120 040 2120",
     waNumber: "201200402120",    // نفس الرقم بصيغة واتساب الدولية
     sheetCsv: "https://docs.google.com/spreadsheets/d/17lNlK0dcx_QQ5gJjiWK2jVFT7Xc8fyHry26w3yNlQ7k/gviz/tq?tqx=out:csv&sheet=%D8%A7%D9%84%D9%85%D9%86%D9%8A%D9%88",   // شيت «منيو المرسى» — صاحب المطعم بيعدّل منه الأسعار
-    sheetTtl: 5 * 60 * 1000,     // كاش قصير: دقايق مش ساعات
+    sheetTtl: 60 * 1000,         // الكاش للطوارئ بس (لو الشيت وقع) — القراءة دايمًا من الشبكة الأول
     sheetTimeout: 4000           // لو الشيت اتأخر، الصفحة تكمل بالمنيو المحلي
   };
 
@@ -232,6 +232,13 @@
     MENU.length = 0;
     for (i = 0; i < cats.length; i++) MENU.push(cats[i]);
 
+    // أي صنف اتشال من الشيت (متاح = لا) بيتشال من السلة كمان
+    var live = {};
+    for (i = 0; i < MENU.length; i++) {
+      for (var j = 0; j < MENU[i].items.length; j++) live[MENU[i].name + "|" + MENU[i].items[j].n] = 1;
+    }
+    cart = cart.filter(function (x) { return live[x.c + "|" + x.n]; });
+
     // أسعار السلة تتزامن مع السعر الظاهر حاليًا
     cart.forEach(function (x) {
       for (var a = 0; a < MENU.length; a++) {
@@ -269,19 +276,18 @@
   }
 
   function loadSheet(force) {
-    var cached = readSheetCache();
-    if (cached && !force && Date.now() - cached.ts < CONFIG.sheetTtl) {
-      if (applySheet(cached.rows)) {
-        refreshViews();
-        sheetStatus("ok", "الأسعار من شيت المطعم · آخر تحديث " + hm(cached.ts));
-        return;
-      }
-    }
     if (!CONFIG.sheetCsv || !window.fetch) {
-      sheetStatus("local", "الأسعار من نسخة الصفحة");
+      var c0 = readSheetCache();
+      if (c0 && applySheet(c0.rows)) {
+        refreshViews();
+        sheetStatus("local", "بنعرض نسخة محفوظة من الأسعار — " + hm(c0.ts));
+      } else {
+        sheetStatus("local", "الأسعار من نسخة الصفحة");
+      }
       return;
     }
 
+    // شبكة الأول: كل مرة الصفحة تفتح بنسأل الشيت، والكاش بديل بس لو الشيت مش راضي يستجيب
     sheetStatus("busy", "بنجيب الأسعار من شيت المطعم…");
     var ctrl = window.AbortController ? new window.AbortController() : null;
     var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, CONFIG.sheetTimeout);
@@ -300,7 +306,13 @@
         sheetStatus("ok", "الأسعار من شيت المطعم · آخر تحديث " + hm(Date.now()));
       })
       .catch(function () {
-        sheetStatus("local", "مش قادرين نوصل للشيت دلوقتي — بنعرض الأسعار المحفوظة، والسلة شغالة عادي");
+        var c = readSheetCache();
+        if (c && applySheet(c.rows)) {
+          refreshViews();
+          sheetStatus("local", "مش قادرين نوصل للشيت دلوقتي — بنعرض نسخة محفوظة من " + hm(c.ts));
+        } else {
+          sheetStatus("local", "مش قادرين نوصل للشيت دلوقتي — بنعرض الأسعار المحفوظة في الصفحة");
+        }
       })
       .then(function () { window.clearTimeout(timer); });
   }
