@@ -324,11 +324,18 @@
     return '<span class="dish-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + GLYPH[g] + "</svg></span>";
   }
 
+  function priceBadge(it) {
+    var today = it && it.t !== null && it.t !== undefined ? it.t : null;
+    if (today !== null) {
+      return '<span class="dish-price today">سعر اليوم: <b>' + nf.format(today) + " ج.م</b></span>";
+    }
+    var base = it && it.p !== undefined ? it.p : null;
+    if (base === null) return '<span class="dish-price ask">اسأل عن سعر النهاردة</span>';
+    return '<span class="dish-price">' + nf.format(base) + " ج.م</span>";
+  }
+
   function tileHTML(it, catId, ci, ii, delay) {
-    var shown = effectivePrice(it);
-    var price = isDaily(shown)
-      ? '<span class="dish-price today">سعر اليوم</span>'
-      : '<span class="dish-price">' + nf.format(shown) + " ج.م</span>";
+    var price = priceBadge(it);
     return '<button class="dish" type="button" data-cat="' + ci + '" data-i="' + ii + '"' +
       (delay ? ' style="animation-delay:' + delay + 's"' : "") + ">" +
       '<span class="dish-orb">' + orbHTML(it, catId) + "</span>" +
@@ -537,10 +544,13 @@
     document.getElementById("sheetCat").textContent = cat.name;
     document.getElementById("sheetName").textContent = it.n;
     document.getElementById("sheetDesc").textContent = it.d || "";
-    var shownPrice = effectivePrice(it);
-    document.getElementById("sheetPrice").innerHTML = isDaily(shownPrice)
-      ? 'سعر اليوم <span class="cur">— يتأكد على التليفون</span>'
-      : nf.format(shownPrice) + '<span class="cur"> ج.م</span>';
+    var todayPrice = it.t !== null && it.t !== undefined ? it.t : null;
+    var basePrice = it.p === undefined ? null : it.p;
+    document.getElementById("sheetPrice").innerHTML = todayPrice !== null
+      ? 'سعر اليوم: <b>' + nf.format(todayPrice) + '</b><span class="cur"> ج.م</span>'
+      : (basePrice === null
+        ? 'اسأل عن سعر النهاردة <span class="cur">— بيتأكد على التليفون</span>'
+        : nf.format(basePrice) + '<span class="cur"> ج.م</span>');
     var noteEl = document.getElementById("sheetNote");
     if (noteEl) {
       var showNote = cat.id === "cat-fish" || (it.t !== null && it.t !== undefined);
