@@ -6,10 +6,7 @@
 
   /* ---------- الإعدادات: الرقم في مكان واحد ---------- */
   var CONFIG = {
-    DEMO_MODE: true,             // true = الطلب مبيتبعتش لأي حد | false = يفتح واتساب المطعم
-    phone: "01200402120",        // رقم جوجل مابس (للاتصال)
-    phoneDisplay: "0120 040 2120",
-    waNumber: "201200402120",    // نفس الرقم بصيغة واتساب الدولية
+    DEMO_MODE: true,             // true = الطلب مبيتبعتش لأي حد
     sheetCsv: "https://docs.google.com/spreadsheets/d/17lNlK0dcx_QQ5gJjiWK2jVFT7Xc8fyHry26w3yNlQ7k/gviz/tq?tqx=out:csv&sheet=%D8%A7%D9%84%D9%85%D9%86%D9%8A%D9%88",   // شيت «منيو المرسى» — صاحب المطعم بيعدّل منه الأسعار
     sheetTtl: 60 * 1000,         // الكاش للطوارئ بس (لو الشيت وقع) — القراءة دايمًا من الشبكة الأول
     sheetTimeout: 4000           // لو الشيت اتأخر، الصفحة تكمل بالمنيو المحلي
@@ -17,6 +14,23 @@
 
   var nf = new Intl.NumberFormat("en-US");
   var CART_KEY = "marsa_cart_v1";
+
+  var NOTICE = "دي معاينة غير رسمية — التواصل بيتفعّل لما الموقع يبقى رسمي.";
+  var noticeTimer = null;
+  function showPreviewNotice() {
+    var el = document.getElementById("previewNotice");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "previewNotice";
+      el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(92vw,440px);background:#04222C;color:#fff;padding:14px 18px;border-radius:14px;font-size:15px;line-height:1.65;box-shadow:0 14px 34px rgba(0,0,0,.35);z-index:9999;text-align:center;direction:rtl;opacity:0;pointer-events:none;transition:opacity .18s ease;font-family:inherit;";
+      document.body.appendChild(el);
+    }
+    el.textContent = NOTICE;
+    el.style.opacity = "1";
+    window.clearTimeout(noticeTimer);
+    noticeTimer = window.setTimeout(function () { el.style.opacity = "0"; }, 4600);
+  }
 
   /* ---------- أيقونات ---------- */
   var GLYPH = {
@@ -582,7 +596,6 @@
     if (img) { imgEl.src = img; mediaEl.style.display = ""; }
     else { mediaEl.style.display = "none"; }
 
-    document.getElementById("sheetCall").href = "tel:+" + CONFIG.phone;
     showSheet(sheet);
   }
 
@@ -613,6 +626,8 @@
   /* ---------- أحداث ---------- */
   function wireEvents() {
     document.addEventListener("click", function (e) {
+      var callBtn = e.target.closest("[data-preview-call]");
+      if (callBtn) { e.preventDefault(); showPreviewNotice(); return; }
       var tile = e.target.closest(".dish");
       if (tile && tile.dataset.cat !== undefined) { openSheet(+tile.dataset.cat, +tile.dataset.i); return; }
       var qbtn = e.target.closest(".ci-qty button");
@@ -653,12 +668,6 @@
     if (missing.length) {
       result.hidden = false;
       result.innerHTML = '<p class="demo-warn">ناقص: ' + missing.join(" · ") + "</p>";
-      return;
-    }
-
-    if (!CONFIG.DEMO_MODE) {
-      window.open("https://wa.me/" + CONFIG.waNumber + "?text=" + encodeURIComponent(
-        waText() + "\n\nالاسم: " + name + "\nالعنوان: " + addr + "\nالرقم: " + tel), "_blank", "noopener");
       return;
     }
 
